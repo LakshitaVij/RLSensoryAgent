@@ -1,11 +1,30 @@
-# First programs for the ESP32 (Arduino IDE)
+# Firmware (Arduino Nano ESP32, Arduino IDE)
 
-Do them in order; each one needs the one before. All three are untested until you run them on the real parts.
-1. `01_i2c_scan`: confirms the MAX30102 answers at 0x57.
-2. `02_max30102_raw`: prints the raw pulse signal for the Serial Plotter.
-3. `03_gsr_raw`: prints the raw sweat reading.
-Set-up and wiring: `docs/hardware_datasheet_note.md`. Power from a power bank (not a laptop on its wall charger) when sensors touch skin.
-Not a medical device.
-4. `04_stream`: streams the pulse signal and sweat reading to the laptop app (`python3.10 src/live_app.py`, mode Live). Close the Serial Monitor first. Untested until run on the real parts.
-5. `05_ecg_gsr_stream`: the sketch for the ECG sessions and mini-trials (ECG on A0, lead-off on D2 and D3, sweat on A1; 250 samples per second). Compiles for the Nano ESP32; untested on the real board until test B1. The older `04_stream` (finger pulse) is kept but not used.
+Back to the [main README](../README.md).
 
+## The sketch used in the sessions
+
+`05_ecg_gsr_stream`: streams the chest ECG to the laptop app at 250 samples per second, one line per sample: `E,seq,micros,ecg12,lo,gsr12` (sequence number, time, ECG reading, lead-off flag, sweat reading). Used for every live session and mini-trial.
+
+Wiring (AD8232 ECG board):
+
+| AD8232 | Nano ESP32 |
+| --- | --- |
+| OUTPUT | A0 |
+| LO+ | D2 |
+| LO− | D3 |
+| 3.3V | 3.3V (never 5V) |
+| GND | GND |
+
+The sweat sensor (Grove GSR) was on A1; it failed its check and later broke, so the sessions ran on the heart signal only. Close the Arduino Serial Monitor before starting the app (`python3.10 src/live_app.py`), since only one program can hold the port.
+
+## Earlier sketches (kept, not used in the sessions)
+
+1. `01_i2c_scan`: checks that the MAX30102 finger-pulse sensor answers at 0x57.
+2. `02_max30102_raw`: raw pulse signal for the Serial Plotter.
+3. `03_gsr_raw`: raw sweat reading.
+4. `04_stream`: the first streaming sketch (finger pulse and sweat), replaced by the ECG.
+
+More on the parts: [`docs/hardware_datasheet_note.md`](../docs/hardware_datasheet_note.md).
+
+**Safety:** electrodes on the body only with the laptop on battery, never on its wall charger. Not a medical device.
