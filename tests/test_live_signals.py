@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = sorted(str(d) for d in (ROOT / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 import live_signals as ls
 from ppg_features import window_beat_table
 
@@ -61,5 +61,5 @@ def test_stream_buffer_returns_one_reading_per_completed_minute():
 
 def test_live_files_read_no_held_out_data():
     for name in ("live_signals.py", "ppg_features.py"):
-        text = (ROOT / "src" / name).read_text()
+        text = next((ROOT / "src").rglob(name)).read_text()
         assert "heldout" not in text and "splits.json" not in text

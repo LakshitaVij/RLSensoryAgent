@@ -1,4 +1,4 @@
-"""Tests for src/effects.py and src/env.py.
+"""Tests for src/sim/effects.py and src/sim/env.py.
 
 Real train/validation feature files plus hand-written single-number arithmetic checks.
 No synthetic recordings; held-out and eval-only files are never read.
@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-sys.path.insert(0, str(SRC))
+sys.path[:0] = sorted(str(d) for d in SRC.iterdir() if d.is_dir() and not d.name.startswith("_"))
 import effects as fx
 from env import WesadStressEnv, usable_subjects
 
@@ -177,7 +177,7 @@ def test_same_seed_same_trajectory(env):
 
 def test_environment_code_never_references_label_files():
     for name in ("env.py", "effects.py"):
-        text = (SRC / name).read_text()
+        text = next(SRC.rglob(name)).read_text()
         assert "eval_only" not in text and "label_mode" not in text
 
 

@@ -1,4 +1,4 @@
-"""The app's decision engine must keep the same bookkeeping as the simulator (src/env.py). Uses real train/validation features only."""
+"""The app's decision engine must keep the same bookkeeping as the simulator (src/sim/env.py). Uses real train/validation features only."""
 import sys
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = sorted(str(d) for d in (ROOT / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 import live_engine as le
 from env import WesadStressEnv, usable_subjects
 
@@ -93,5 +93,5 @@ def test_session_patterns_cover_forty_minutes_after_the_baseline():
 
 
 def test_engine_file_reads_no_held_out_data():
-    text = (ROOT / "src" / "live_engine.py").read_text()
+    text = (ROOT / "src" / "live" / "live_engine.py").read_text()
     assert "heldout" not in text and "splits.json" not in text

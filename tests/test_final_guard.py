@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = sorted(str(d) for d in (ROOT / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 import build_features
 import export_subject
 from env import WesadStressEnv
@@ -39,14 +39,14 @@ def _held_out_state():
 
 def test_final_eval_refuses_without_confirmation_and_creates_nothing():
     before = _held_out_state()
-    r = subprocess.run([sys.executable, str(ROOT / "src" / "final_eval.py")], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "src" / "eval" / "final_eval.py")], capture_output=True, text=True)
     assert r.returncode != 0 and "refusing" in r.stderr + r.stdout
     assert _held_out_state() == before
 
 
 def test_prepare_script_refuses_without_confirmation():
     before = _held_out_state()
-    r = subprocess.run([sys.executable, str(ROOT / "src" / "_prepare_heldout.py")], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "src" / "data" / "_prepare_heldout.py")], capture_output=True, text=True)
     assert r.returncode != 0
     assert _held_out_state() == before
 
@@ -56,14 +56,14 @@ def test_final_eval_refuses_a_second_run_even_with_confirmation():
     if not list((ROOT / "results").glob("final_eval_*.json")):
         pytest.skip("no held-out result exists yet; not running a confirmed held-out command from a test")
     before = _held_out_state()
-    r = subprocess.run([sys.executable, str(ROOT / "src" / "final_eval.py"), "--confirm", "OPEN-HELD-OUT-ONCE"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "src" / "eval" / "final_eval.py"), "--confirm", "OPEN-HELD-OUT-ONCE"], capture_output=True, text=True)
     assert r.returncode != 0 and "already exists" in r.stderr + r.stdout
     assert _held_out_state() == before
 
 
 def test_dev_code_never_references_the_held_out_data_folder():
     for name in ("env.py", "oracle.py", "loso.py", "eval_policy.py", "score_checkpoints.py", "check_baseline.py", "check_sam.py", "check_sweat.py"):
-        assert "data/heldout" not in (ROOT / "src" / name).read_text() and "heldout" not in (ROOT / "src" / name).read_text().replace("held_out_ok", "")
+        assert "data/heldout" not in next((ROOT / "src").rglob(name)).read_text() and "heldout" not in next((ROOT / "src").rglob(name)).read_text().replace("held_out_ok", "")
 
 
 def test_frozen_files_unchanged_since_the_freeze():

@@ -18,7 +18,7 @@ possibilities of in-betweens between them.
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+sys.path[:0] = sorted(str(d) for d in (Path(__file__).resolve().parent / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 from env import WesadStressEnv
 from variants import VARIANTS 
 
@@ -32,11 +32,11 @@ class Args:
     track: bool = False #should we log it to weights&biases (i dont have an account so its toggled off, but you can toggle it on!)
     capture_video : bool = False #nothing to record!
     split: str = "train" #which group of the nine usable subjects the envs draw from ("train" or "validation", see val_split.json). subjects (below) overrides it
-    variant: str = "base" #sensitivity-test variant of the practice world (see src/variants.py)
-    features: str = "" #optional comma-separated readings the agent may SEE (default all 16), used by the hardware feature test in src/loso.py
+    variant: str = "base" #sensitivity-test variant of the practice world (see src/sim/variants.py)
+    features: str = "" #optional comma-separated readings the agent may SEE (default all 16), used by the hardware feature test in src/eval/loso.py
     random_start: bool = False #training only: start each episode at a random decision time instead of minute 20 (more varied situations from the same recordings)
-    subjects: str = "" #optional comma-separated subject ids (e.g. "S4,S5,S6") that overrides split; used by src/loso.py for leave-one-subject-out
-    checkpoint_every: int = 20 #save the network every N iterations (0 = off), so src/score_checkpoints.py can pick the best point (early stopping)
+    subjects: str = "" #optional comma-separated subject ids (e.g. "S4,S5,S6") that overrides split; used by src/eval/loso.py for leave-one-subject-out
+    checkpoint_every: int = 20 #save the network every N iterations (0 = off), so src/eval/score_checkpoints.py can pick the best point (early stopping)
     total_timesteps: int = 1000000 #how many environment steps we want to give for training overall across all parallel environments combined (our frozen runs pass --total-timesteps 100000 on the command line)
     learning_rate : float = 2.5e-4 #Adam's step size 
     num_envs : int=4 #Number of parallel environments we want to run. Tradeoffs to note:
@@ -496,7 +496,7 @@ if __name__ == "__main__":
             torch.save(agent.state_dict(), f"models/{run_name}/iter_{iteration:04d}.pt")
 
     os.makedirs("models", exist_ok=True)
-    torch.save(agent.state_dict(), f"models/{run_name}.pt") #save the trained network so it can be scored later (src/eval_policy.py)
+    torch.save(agent.state_dict(), f"models/{run_name}.pt") #save the trained network so it can be scored later (src/eval/eval_policy.py)
     print("saved model to", f"models/{run_name}.pt")
 
     envs.close()

@@ -16,7 +16,7 @@ Wiring (AD8232 ECG board):
 | 3.3V | 3.3V (never 5V) |
 | GND | GND |
 
-The sweat sensor (Grove GSR) was on A1; it failed its check and later broke, so the sessions ran on the heart signal only. Close the Arduino Serial Monitor before starting the app (`python3.10 src/live_app.py`), since only one program can hold the port.
+The sweat sensor (Grove GSR) was on A1; it failed its check and later broke, so the sessions ran on the heart signal only. Close the Arduino Serial Monitor before starting the app (`python3.10 src/live/live_app.py`), since only one program can hold the port.
 
 ## Earlier sketches (kept, not used in the sessions)
 

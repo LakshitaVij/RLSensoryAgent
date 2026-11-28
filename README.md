@@ -45,8 +45,11 @@ All numbers are simulation results except the live session, which shows behavior
 
 ```
 wesad_ppo.py          my PPO (CleanRL-style, action masking)
-src/                  data pipeline, simulator (env.py, effects.py), verifier (oracle.py),
-                      evaluation, the live app and engine, and the Version 2 fixes
+src/data/             WESAD loading, unit checks, features, the subject splits
+src/sim/              the simulator (env.py, effects.py), variants, and the Version 2 costs and dead zone
+src/eval/             the exact verifier (oracle.py), leave-one-person-out, held-out runs, shadow replays
+src/train/            launchers that run wesad_ppo.py with the Version 2 environments
+src/live/             the live app, decision engine, ECG processing and mini-trials
 tests/                79 tests, run on the real processed WESAD files
 docs/                 the detail READMEs above, the full spec, session protocol, hardware notes
 firmware/             Arduino Nano ESP32 sketches

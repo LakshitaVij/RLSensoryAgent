@@ -1,11 +1,11 @@
-"""Tests for src/oracle.py on real train/validation files (no synthetic data)."""
+"""Tests for src/eval/oracle.py on real train/validation files (no synthetic data)."""
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path[:0] = sorted(str(d) for d in (Path(__file__).resolve().parent.parent / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 import effects as fx
 import oracle
 from env import WesadStressEnv, usable_subjects

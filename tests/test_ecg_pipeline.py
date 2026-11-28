@@ -8,7 +8,7 @@ import pytest
 from scipy.signal import resample_poly
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = sorted(str(d) for d in (ROOT / "src").iterdir() if d.is_dir() and not d.name.startswith("_"))
 import live_sensor as lsn
 import live_signals as ls
 from ecg_features import window_beat_table
@@ -96,7 +96,7 @@ def test_a7_lost_lines_are_counted_and_reported_not_filled(tmp_path):
 
 def test_a2_files_read_no_held_out_data():
     for name in ("ecg_features.py", "live_sensor.py", "live_signals.py"):
-        text = (ROOT / "src" / name).read_text()
+        text = next((ROOT / "src").rglob(name)).read_text()
         assert "heldout" not in text and "splits.json" not in text
 
 
