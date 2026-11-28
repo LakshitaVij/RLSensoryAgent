@@ -1,0 +1,32 @@
+{
+  "written": "2026-11-25",
+  "note": "Replaces the 2026-11-23 version. Applies to counted sessions from 2026-11-25 on. Session 1 (2026-11-23) ran under the earlier files; differences are listed in docs/test_design.md (2026-11-20 to 2026-11-25).",
+  "changed_since_2026-11-23": [
+    "src/live_sensor.py: reconnect after a USB drop, one note at drop and return, port re-search",
+    "src/live_app.py: silent actions removed; spoken stress cues on their own channel",
+    "app/index.html: second audio player for cues; stress instruction text",
+    "audio/stress_start.wav, audio/stress_stop.wav: new spoken cues",
+    "src/live_app.py (2026-11-25 evening): 'sweat calibrated' tick not required when the sweat box is empty",
+    "2026-11-25 night: calming audio (synthetic), PMR and guided meditation (spoken) made deliverable via src/make_audio_extra.py; haptic stays blocked",
+    "2026-11-26: patterns 6 and 7 (fixed timing); free-choice ('sample') mode with logged seed and probabilities (src/policy_choice.py)"
+  ],
+  "sha256": {
+    "firmware/05_ecg_gsr_stream/05_ecg_gsr_stream.ino": "38bcca8b6247a5bac0e4d3193af4584cfe4694a377617f56b82a762974c0c76b",
+    "src/ecg_features.py": "241a5c1f0eccd7bdb1a6a4c6a738673430957623cf921719ac42eaf2f0339d5c",
+    "src/live_app.py": "858eeeada2912b3adf296262b8fa404addf4ab05a51c550122f5fe7d4a715f9e",
+    "src/live_engine.py": "861275fbea3e7e4f868ba5c25f97f572555341c02615c694bb177c35f8bffb2a",
+    "src/live_sensor.py": "25806c0156af3421a6ff242e7117b31f163bd48cc8f8cf1592edc691b69e9987",
+    "src/live_signals.py": "568f4fb60abb33f4497833b501be7a63a36dfe61c8cffdea9b027a43695d844c",
+    "app/index.html": "2c71e35fd902838e5ec11f49fdd26975ab23f6aa05a1bb4f49e088ac646a5443",
+    "models/final_4reading_seed42.pt": "a561a993a6c492e08b1adf4794c4b29428e0b9ad6ddc0ff76e7e4143826debc3",
+    "audio/paced_breathing_4in_6out.wav": "e82bbaf10f8f63dc29ea6462dd5de2bad40a9ad3e6ccf4b5abc12e1f68b82d11",
+    "audio/physiological_sigh.wav": "8b790a2ca54fc697d49a30bd94d26045023dc3deb8fc66877b29652fc7b302c3",
+    "audio/stress_start.wav": "87f575458231bd807c6a1ca2aa9ca5b080e8aa5f0c9a495f36893a31fe8de225",
+    "audio/stress_stop.wav": "d5d7e71083ea12f6fcc30e220eae165708be3d39f1fa29a67ea630823d59377f",
+    "audio/pmr_spoken_5min.wav": "569b0e65666c38c81dafc5514d307eed9e9447f457890abd2bef3e2e324878f6",
+    "audio/guided_meditation_spoken_5min.wav": "e10642294a675471fe1315ed376f18b0200008145da107da1f6bc5887dc8d6a6",
+    "audio/calming_audio_synthetic_5min.wav": "6a079257bf03b36c54d11b965a75bf1ed5ea3f59819312e45473d761be76f5c7",
+    "src/policy_choice.py": "fa4eb93dc17911c119055bfe890d1780ae9b36077f9890885adae003aba09e58",
+    "src/shadow_eval.py": "c722bc669037960c60edda213c5a06a59395e9952d88ca2b3fa5b8614471a131"
+  }
+}

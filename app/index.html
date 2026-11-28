@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session app</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#e3e6ec;--stress:#fde4e1;--calm:#e0edfb;--base:#ececf0;--accent:#2f5fd0;--stop:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e8ebf2;--mute:#9aa3b5;--line:#2c3340;--stress:#4a2523;--calm:#1f3248;--base:#262b36;--accent:#7aa2ff;--stop:#e04848}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+.pill{padding:3px 10px;border-radius:99px;background:var(--base);font-size:13px}
+#stop{background:var(--stop);color:#fff;border:0;border-radius:10px;padding:12px 28px;font-size:18px;font-weight:700;cursor:pointer}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+h2{font-size:16px;margin:0 0 8px}
+label{display:block;margin:6px 0 2px;color:var(--mute);font-size:14px}
+select,input[type=number]{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.check{display:flex;gap:8px;align-items:flex-start;margin:6px 0;color:var(--ink)}
+button.go{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer}
+button.alt{background:var(--base);color:var(--ink);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+.warn{color:var(--mute);font-size:13px}
+.err{color:var(--stop);font-weight:600}
+canvas{width:100%;height:280px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.legend span{display:inline-block;margin-right:12px;font-size:13px}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
+.hidden{display:none}
+.big{font-size:22px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Session app <span class="warn">local only · not medical advice</span></h1>
+  <span class="pill" id="status">idle</span>
+  <button id="stop">STOP</button>
+</header>
+<main>
+  <div class="card" id="setup">
+    <h2>Start a session</h2>
+    <div class="row">
+      <div><label for="mode">Mode</label>
+        <select id="mode"><option value="replay">Replay a recorded person (checks the app, no sensors)</option><option value="test">Test: I type each minute's readings</option><option value="live">Live session: the ESP32 streams my sensors (not tested on real hardware yet)</option><option value="minitrial">Mini-trials: audio or quiet by coin flip, no agent (not tested on real hardware yet)</option></select></div>
+      <div id="sensorwrap" class="hidden"><label for="sensor">Sensor</label><select id="sensor"><option value="ecg">ECG (AD8232) + sweat</option><option value="ppg">Finger pulse (MAX30102) + sweat</option></select><label for="hrv">HRV for the agent</label><select id="hrv"><option value="missing">Not used (default)</option><option value="feed">Fed in, unvalidated</option></select></div>
+      <div><label for="pattern">Session pattern</label>
+        <select id="pattern"><option value="1">1: stress 20, calm 20</option><option value="2">2: calm 20, stress 20</option><option value="3">3: stress 10, calm 10, stress 10, calm 10</option><option value="4">4: calm 10, stress 10, calm 10, stress 10</option><option value="5">5: calm 40 (control)</option><option value="6">6: calm 3, stress 12, calm 10, stress 12, calm 3 (fixed timing)</option><option value="7">7: calm 3, stress 17, calm 20 (fixed timing)</option></select><label for="choice">How the agent picks</label><select id="choice"><option value="sample">Free choice: draws from its own probabilities</option><option value="top">Always its top choice</option></select></div>
+      <div id="portwrap" class="hidden"><label for="port">Board port (close the Arduino Serial Monitor first)</label><select id="port"></select><label for="cal">Sweat calibration reading, 10-bit, sensor NOT worn (optional)</label><input type="number" id="cal" step="any"></div>
+      <div id="subjwrap"><label for="subject">Recorded person (development only)</label><select id="subject"></select></div>
+    </div>
+    <div class="check"><input type="checkbox" id="practice"><label for="practice" style="margin:0;color:var(--ink)">This is the practice session (not counted)</label></div>
+    <div id="checks" class="hidden">
+      <div class="check"><input type="checkbox" id="c1"><label for="c1" style="margin:0;color:var(--ink)">The laptop is off its wall charger while sensors touch my skin.</label></div>
+      <div class="check"><input type="checkbox" id="c2"><label for="c2" style="margin:0;color:var(--ink)">No caffeine and no strenuous exercise in the last hour.</label></div>
+      <div class="check"><input type="checkbox" id="c3"><label for="c3" style="margin:0;color:var(--ink)">I feel well, and I know STOP ends the session at any time.</label></div>
+      <div id="ecgchecks"><div class="check"><input type="checkbox" id="c4"><label for="c4" style="margin:0;color:var(--ink)">The pads and wires are pushed in and taped.</label></div>
+      <div class="check"><input type="checkbox" id="c5"><label for="c5" style="margin:0;color:var(--ink)">The electrode flags have been clear for 1 minute.</label></div>
+      <div class="check"><input type="checkbox" id="c6"><label for="c6" style="margin:0;color:var(--ink)">I took the sweat calibration reading and typed it above.</label></div></div>
+    </div>
+    <p class="warn">Playable: paced breathing, sigh, calming audio (synthetic), PMR and guided meditation (spoken). Haptic pulse is blocked (no wristband). Put your earbuds in first.</p>
+    <button class="go" id="start">Start</button> <span id="startmsg" class="err"></span>
+    <p class="warn" id="idleinfo"></p>
+  </div>
+
+  <div id="trialview" class="hidden" style="display:grid;gap:14px">
+    <div class="card">
+      <div class="warn" id="tcounts"></div>
+      <div class="big" id="tphase">Ready</div>
+      <p id="tinstr" style="font-size:20px"></p>
+      <p class="big" id="tleft"></p>
+      <p><button class="go" id="tstart">Start the next trial</button> <span class="warn" id="tinfo"></span></p>
+      <p class="warn" id="tlead"></p><p class="err" id="tmsg"></p>
+    </div>
+  </div>
+
+  <div id="running" class="hidden" style="display:grid;gap:14px">
+    <div class="card">
+      <div class="row">
+        <div><div class="warn">Minute</div><div class="big" id="min">0</div></div>
+        <div><div class="warn">Now</div><div class="big" id="block">baseline</div></div>
+        <div><div class="warn">Next decision at minute</div><div class="big" id="nextd">20</div></div>
+        <div><div class="warn">Lockout left / actions this hour</div><div class="big" id="lock">0 / 0</div></div>
+      </div>
+      <p class="warn" id="note"></p>
+      <p class="warn" id="lead"></p>
+      <p class="err" id="msg"></p>
+    </div>
+    <div class="card">
+      <h2>Readings against my own baseline (z, capped at ±5)</h2>
+      <canvas id="chart" width="900" height="280"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card hidden" id="testbox">
+      <h2>Test mode: type this minute's readings</h2>
+      <div class="row">
+        <div><label>Heart rate (bpm)</label><input type="number" id="t_hr" step="any"></div>
+        <div><label>HRV, RMSSD (ms) — leave empty if not trusted</label><input type="number" id="t_hrv" step="any"></div>
+        <div><label>Sweat level (µS)</label><input type="number" id="t_eda" step="any"></div>
+        <div><label>Sweat trend (µS per second)</label><input type="number" id="t_trend" step="any"></div>
+        <div><label>Send it this many times</label><input type="number" id="t_rep" value="1" min="1" max="60"></div>
+      </div>
+      <p><button class="go" id="send">Send window(s)</button> <span class="warn">Your own typed numbers, used to check the plumbing.</span></p>
+    </div>
+    <div class="card hidden" id="ratebox">
+      <h2>Self-rating at minute <span id="rate_at"></span></h2>
+      <div class="row"><div><label>Arousal (1 calm – 9 very excited)</label><input type="number" id="r_a" min="1" max="9" value="5"></div>
+      <div><label>Valence (1 unpleasant – 9 pleasant)</label><input type="number" id="r_v" min="1" max="9" value="5"></div></div>
+      <p><button class="go" id="saverate">Save rating</button></p>
+    </div>
+    <div class="card">
+      <h2>Block marks</h2>
+      <button class="alt" id="bs">I'm starting the stress task</button> <button class="alt" id="bc">I'm starting calm activity</button>
+      <p class="warn">Planned blocks are shaded automatically. These buttons log when you actually switched.</p>
+    </div>
+    <div class="card"><h2>Decisions</h2>
+      <table><thead><tr><th>Minute</th><th>Block</th><th>Allowed</th><th>Agent chose</th></tr></thead><tbody id="dec"></tbody></table>
+    </div>
+  </div>
+</main>
+<audio id="player"></audio><audio id="cueplayer"></audio>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=["Heart rate","HRV","Sweat level","Sweat trend"], COLORS=["#d9534f","#8e6bd8","#2f9e6b","#e0a020"];
+const NICE={paced_breathing:"breathing",physiological_sigh:"sigh",calming_audio:"calming audio",pmr:"PMR",guided_meditation:"meditation"};
+let lastPlay=0, lastCue=0, plan=[], timer=null;
+const SILENT="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA";
+$("legend").innerHTML=NAMES.map((n,i)=>`<span><i style="background:${COLORS[i]}"></i>${n}</span>`).join("");
+async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return {ok:r.ok,data:await r.json()}}
+fetch("/api/subjects").then(r=>r.json()).then(l=>{$("subject").innerHTML=l.map(s=>`<option>${s}</option>`).join("")});
+async function loadPorts(){const l=(await api("/api/ports")).data;$("port").innerHTML=l.length?l.map(p=>`<option>${p}</option>`).join(""):"<option value=''>no board found: plug it in</option>"}
+function syncMode(){const m=$("mode").value,t=m==="test"||m==="live"||m==="minitrial",lv=m==="live"||m==="minitrial",ecg=m==="minitrial"||(m==="live"&&$("sensor").value==="ecg");$("checks").classList.toggle("hidden",!t);$("ecgchecks").classList.toggle("hidden",!ecg);$("subjwrap").classList.toggle("hidden",m!=="replay");$("portwrap").classList.toggle("hidden",!lv);$("sensorwrap").classList.toggle("hidden",m!=="live");$("pattern").parentElement.classList.toggle("hidden",m==="minitrial");if(lv)loadPorts()}
+$("mode").onchange=syncMode;$("sensor").onchange=syncMode;syncMode();
+$("start").onclick=async()=>{
+  $("startmsg").textContent="";
+  for(const id of ["player","cueplayer"]){const p=$(id);p.muted=true;p.src=SILENT;p.play().catch(()=>{});p.muted=false}       // unlocks audio in the browser
+  const mode=$("mode").value;
+  const body={mode,pattern:mode==="minitrial"?null:+$("pattern").value,practice:$("practice").checked,subject:$("subject").value,port:$("port").value,gsr_cal10:$("cal").value,sensor:$("sensor").value,hrv_mode:$("hrv").value,choice:$("choice").value,checklist:{off_charger:$("c1").checked,no_caffeine_exercise:$("c2").checked,feel_well:$("c3").checked,pads_taped:$("c4").checked,leadoff_clear:$("c5").checked,gsr_calibrated:$("c6").checked}};
+  const r=await api("/api/start",body);
+  if(!r.ok){$("startmsg").textContent=r.data.error||"could not start";return}
+  lastPlay=0;lastCue=0;
+};
+$("stop").onclick=async()=>{$("player").pause();await api("/api/stop",{})};
+$("tstart").onclick=async()=>{const r=await api("/api/trial/start",{});if(!r.ok)$("tmsg").textContent=r.data.error||"could not start the trial"};
+$("send").onclick=()=>api("/api/window",{values:{chest_hr:$("t_hr").value,chest_hrv_rmssd:$("t_hrv").value,wrist_eda_level:$("t_eda").value,wrist_eda_trend:$("t_trend").value},repeat:+$("t_rep").value||1});
+$("bs").onclick=()=>api("/api/block",{kind:"stress"});$("bc").onclick=()=>api("/api/block",{kind:"calm"});
+$("saverate").onclick=()=>api("/api/rating",{at_minute:+$("rate_at").textContent,arousal:+$("r_a").value,valence:+$("r_v").value});
+
+function drawChart(points,decisions){
+  const c=$("chart"),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=280;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const L=34,R=8,T=8,B=22,X=m=>L+(W-L-R)*m/60,Y=z=>T+(H-T-B)*(1-(z+5)/10);
+  const css=getComputedStyle(document.documentElement);
+  // baseline and planned blocks
+  g.fillStyle=css.getPropertyValue("--base");g.fillRect(X(0),T,X(20)-X(0),H-T-B);
+  let t=20;for(const [k,l] of plan){g.fillStyle=css.getPropertyValue(k==="stress"?"--stress":"--calm");g.fillRect(X(t),T,X(t+l)-X(t),H-T-B);t+=l}
+  g.strokeStyle=css.getPropertyValue("--line");g.fillStyle=css.getPropertyValue("--mute");g.font="11px sans-serif";
+  for(const z of [-4,-2,0,2,4]){g.beginPath();g.moveTo(L,Y(z));g.lineTo(W-R,Y(z));g.stroke();g.fillText(z,4,Y(z)+4)}
+  for(const m of [0,10,20,30,40,50,60])g.fillText(m,X(m)-6,H-6);
+  // lines
+  for(let i=0;i<4;i++){g.strokeStyle=COLORS[i];g.lineWidth=2;g.beginPath();let on=false;
+    for(const p of points){const z=p.z[i];if(z==null){on=false;continue}const x=X(p.minute),y=Y(z);if(on)g.lineTo(x,y);else{g.moveTo(x,y);on=true}}g.stroke()}
+  // decisions
+  g.lineWidth=1;for(const d of decisions){if(!d.started)continue;const x=X(d.minute);g.strokeStyle=css.getPropertyValue("--ink");g.setLineDash([4,3]);g.beginPath();g.moveTo(x,T);g.lineTo(x,H-B);g.stroke();g.setLineDash([]);g.fillStyle=css.getPropertyValue("--ink");g.fillText(NICE[d.action]||d.action,x+3,T+11)}
+}
+function show(running,trial){$("setup").classList.toggle("hidden",running||trial);$("running").classList.toggle("hidden",!running);$("running").style.display=running?"grid":"none";$("trialview").classList.toggle("hidden",!trial);$("trialview").style.display=trial?"grid":"none"}
+const PH={rest:"Sit still and rest",stress:"Count backwards from 2023 in steps of 17. Start over if you make a mistake.",arm:"",rest_end:"Sit still and rest",done:"Trial finished"};
+function leadText(e){return e?`Electrode flags: ${e.leadoff_share<=0.2?"OK":"OFF"} (${Math.round(e.leadoff_share*100)}% off in the last minute), heart rate ${e.hr_valid?"valid":"not valid"}`:""}
+async function tick(){
+  const s=(await api("/api/state")).data;$("status").textContent=s.status;
+  if(s.status==="idle"){show(false,false);const a=s.audio_present||{};$("idleinfo").textContent=`Audio files: paced breathing ${a.paced_breathing?"found":"MISSING"}, sigh ${a.physiological_sigh?"found":"MISSING"}. Model: ${s.model_present?"found":"MISSING"}.`;return}
+  if(s.mode==="minitrial"){
+    show(false,true);const t=s.trial,c=s.counts||{valid:0,invalid:0,pending:0};
+    $("tcounts").textContent=`Trials: ${c.valid} valid, ${c.invalid} dropped, ${c.pending} still to do`;
+    $("tlead").textContent=leadText(s.last_extras);$("tmsg").textContent=s.message||"";
+    $("tstart").classList.toggle("hidden",!!t||s.status!=="running");
+    if(t){const arm=t.arm;$("tphase").textContent=`Trial ${t.n}: ${t.phase==="arm"?(arm==="quiet"?"sit quietly":"listen and breathe with the audio"):t.phase.replace("_end","")}`;
+      $("tinstr").textContent=t.phase==="arm"?(arm==="quiet"?"Sit quietly. No audio.":"Follow the audio."):(PH[t.phase]||"");
+      $("tleft").textContent=`${Math.floor(t.phase_left_s/60)}:${String(t.phase_left_s%60).padStart(2,"0")} left in this part`;$("tinfo").textContent=""}
+    else{$("tphase").textContent=s.status==="running"?"Ready":s.status;$("tinstr").textContent=s.last_trial?`Last trial: ${s.last_trial.valid?"valid":"dropped ("+s.last_trial.reason+")"}`:"";$("tleft").textContent=""}
+    if(s.play&&s.play.id!==lastPlay){lastPlay=s.play.id;const p=$("player");p.src="/audio/"+s.play.file;p.currentTime=0;p.play().catch(()=>{$("tmsg").textContent="Click the page once, then the audio can play."})}
+    if(s.status!=="running")$("player").pause();
+    return}
+  show(true,false);plan=s.plan||[];$("lead").textContent=leadText(s.last_extras);
+  $("min").textContent=s.windows;$("block").textContent=s.block==="stress"?"stress: count back from 2023 by 17":s.block;$("nextd").textContent=s.next_decision_minute;$("lock").textContent=`${s.lock_left} min / ${s.actions_last_hour}`;
+  $("note").textContent=(s.mode==="replay"?`Replay of ${s.subject}: these are recorded readings, so the exercises do not change them; audio plays only a short preview. `:"")+(s.practice?"Practice session (not counted). ":"")+(s.status==="finished"?"Session finished.":s.status==="stopped"?"Stopped.":"");
+  $("msg").textContent=s.message||"";
+  $("testbox").classList.toggle("hidden",!(s.mode==="test"&&s.status==="running"));
+  const due=(s.ratings_due||[])[0];$("ratebox").classList.toggle("hidden",!(due!=null&&s.status==="running"));if(due!=null)$("rate_at").textContent=due;
+  $("dec").innerHTML=(s.decisions||[]).slice().reverse().map(d=>`<tr><td>${d.minute}</td><td>${d.block}</td><td>${d.mask.map((m,i)=>m?["nothing","breathing","calming audio","PMR","haptic","meditation","sigh"][i]:"").filter(Boolean).join(", ")}</td><td><b>${d.action.replace("_"," ")}</b></td></tr>`).join("");
+  drawChart(s.points||[],s.decisions||[]);
+  if(s.play&&s.play.id!==lastPlay){lastPlay=s.play.id;const p=$("player");p.src="/audio/"+s.play.file;p.currentTime=0;p.play().catch(()=>{$("msg").textContent="Click anywhere on the page, then the audio can play."});
+    if(s.play.preview)setTimeout(()=>p.pause(),6000)}
+  if(s.cue&&s.cue.id!==lastCue){lastCue=s.cue.id;const q=$("cueplayer");q.src="/audio/"+s.cue.file;q.currentTime=0;q.play().catch(()=>{$("msg").textContent="Click anywhere on the page, then the audio can play."})}
+  if(s.status!=="running"){$("player").pause()}
+}
+timer=setInterval(tick,1000);tick();
+</script>
+</body>
+</html>

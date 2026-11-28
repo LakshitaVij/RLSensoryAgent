@@ -14,6 +14,15 @@ Command (it refuses a second run): `python3.10 src/final_eval.py --confirm OPEN-
 
 Seeds: 16-reading 0.64 / 0.72 / 0.67; watch-only 0.48 / 0.48 / 0.53. Both models earned positive total reward on all five held-out people (do nothing = 0).
 
+## Second use of the held-out people: the deployed 4-reading model (one model, one seed, nothing tuned)
+Command (it refuses a repeat): `python3.10 src/final_eval_hardware.py --confirm OPEN-HELD-OUT-SECOND-USE`. The held-out people had already been opened once (section above), so this is a **second use**, approved by Lakshita on 2026-11-07. It scores the single file `models/final_4reading_seed42.pt` (chest heart rate, chest HRV, sweat level and trend), trained on the nine development people before this run.
+
+| Model | Score | Hindsight yardstick | Random |
+|---|---|---|---|
+| Deployed 4-reading PPO (seed 42) | 0.71 | 0.78 | 0.28 |
+
+Per person: S2 0.58, S8 0.52, S10 0.83, S11 0.91, S17 0.72. Positive total reward on all five (do nothing = 0). It chose "do nothing" at about 30 of 36 decisions. One seed, so no error bar. The random yardstick differs from the first run's (0.36) only because the random draws differ. A simulation result: it does not show the actions help real people.
+
 ## Development: leave-one-subject-out (nine people, 100,000 steps, 3 seeds unless noted)
 Command pattern: `python3.10 src/loso.py --steps 100000 --seeds 42 43 44 --extra "--ent-coef 0.1"` (add `--features a,b,c` or `--variant name`)
 
@@ -23,7 +32,7 @@ Command pattern: `python3.10 src/loso.py --steps 100000 --seeds 42 43 44 --extra
 | 16-reading PPO, entropy 0.01 / 0.05 / **0.1 (frozen)** / 0.2 | 0.52 / 0.56 / **0.57** / 0.58 |
 | 16-reading PPO, random-start episodes (entropy 0.05) | 0.55 |
 | Wrist heart rate + wrist movement only (entropy 0.05) | 0.54 |
-| Hardware-matched model: chest heart rate, chest HRV, sweat level and trend (development only, no held-out score) | 0.66 |
+| Hardware-matched model: chest heart rate, chest HRV, sweat level and trend (3 seeds, leave-one-subject-out; its held-out score is in the next section) | 0.66 |
 
 ## Sensor-group ablations (entropy 0.1)
 | Dropped group | Score | Verdict |

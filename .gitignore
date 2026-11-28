@@ -36,3 +36,12 @@ ReadMe for WESAD-PPO-V1.md
 
 # exports and archives
 *.zip
+
+# session logs (body data, local only)
+logs/
+
+# private: interview prep, and the lab notebook / write-up that contain my body data
+docs/interview_cheatsheet.md
+docs/interview_prep_for_claude.md
+docs/test_design.md
+docs/v2_mvp_writeup.md
